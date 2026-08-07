@@ -1,0 +1,80 @@
+-- Roblox LocalScript: FOV Changer & Blue Name ESP
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Camera = workspace.CurrentCamera
+local LocalPlayer = Players.LocalPlayer
+
+----------------------------------------------------
+-- [ SETTINGS ]
+----------------------------------------------------
+local Settings = {
+    FOV = 90,                  -- ค่า FOV ที่ต้องการ (ค่าเริ่มต้นมาตรฐานคือ 70)
+    ESP_Enabled = true,        -- เปิด/ปิด ESP (true/false)
+    ESP_Color = Color3.fromRGB(0, 170, 255), -- สีฟ้า / Blue
+    ESP_TextSize = 14
+}
+
+----------------------------------------------------
+-- [ 1. FOV SYSTEM ]
+----------------------------------------------------
+-- ปรับ FOV กล้องตามค่าที่กำหนด
+Camera.FieldOfView = Settings.FOV
+
+-- ล็อคค่า FOV ไม่ให้เกมคืนค่าเดิม
+Camera:GetPropertyChangedSignal("FieldOfView"):Connect(function()
+    if Camera.FieldOfView ~= Settings.FOV then
+        Camera.FieldOfView = Settings.FOV
+    end
+end)
+
+----------------------------------------------------
+-- [ 2. ESP SYSTEM ]
+----------------------------------------------------
+local function createESP(player)
+    if player == LocalPlayer then return end
+
+    local function setupCharacter(char)
+        if not char then return end
+        local head = char:WaitForChild("Head", 5)
+        if not head then return end
+
+        -- ลบ BillboardGui เก่าออกถ้ามีอยู่แล้ว
+        if head:FindFirstChild("ESP_NameTag") then
+            head.ESP_NameTag:Destroy()
+        end
+
+        -- สร้าง BillboardGui แสดงชื่อ
+        local billboard = Instance.new("BillboardGui")
+        billboard.Name = "ESP_NameTag"
+        billboard.Adornee = head
+        billboard.Size = UDim2.new(0, 200, 0, 50)
+        billboard.StudsOffset = Vector3.new(0, 2.5, 0) -- ระยะความสูงเหนือหัว
+        billboard.AlwaysOnTop = true -- เห็นทะลุแพง/สิ่งกีดขวาง
+        billboard.Parent = head
+
+        local nameLabel = Instance.new("TextLabel")
+        nameLabel.Parent = billboard
+        nameLabel.Size = UDim2.new(1, 0, 1, 0)
+        nameLabel.BackgroundTransparency = 1
+        nameLabel.Text = player.DisplayName .. " (@" .. player.Name .. ")"
+        nameLabel.TextColor3 = Settings.ESP_Color
+        nameLabel.TextSize = Settings.ESP_TextSize
+        nameLabel.Font = Enum.Font.SourceSansBold
+        nameLabel.TextStrokeTransparency = 0.3 -- ขอบดำช่วยให้เห็นชัดขึ้น
+        nameLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    end
+
+    -- แสดง ESP เมื่อตัวละครเกิด
+    if player.Character then
+        setupCharacter(player.Character)
+    end
+    player.CharacterAdded:Connect(setupCharacter)
+end
+
+-- สร้าง ESP ให้ผู้เล่นทุกคนในเซิร์ฟเวอร์
+for _, player in ipairs(Players:GetPlayers()) do
+    createESP(player)
+end
+
+-- เมื่อมีผู้เล่นใหม่เข้ามา ให้สร้าง ESP เพิ่ม
+Players.PlayerAdded:Connect(createESP)
